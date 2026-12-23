@@ -10,6 +10,7 @@ export class InputArea {
 
         this.replyMessage = null;
         this.selectedFile = null;
+        this.selectedFilePreviewUrl = null;
         this.typingTimeout = null;
 
         this.init();
@@ -31,11 +32,22 @@ export class InputArea {
     }
 
     setSelectedFile(file) {
+        if (this.selectedFilePreviewUrl) {
+            URL.revokeObjectURL(this.selectedFilePreviewUrl);
+            this.selectedFilePreviewUrl = null;
+        }
         this.selectedFile = file;
+        if (file && file.type.startsWith('image/')) {
+            this.selectedFilePreviewUrl = URL.createObjectURL(file);
+        }
         this.renderFilePreview();
     }
 
     clearFile() {
+        if (this.selectedFilePreviewUrl) {
+            URL.revokeObjectURL(this.selectedFilePreviewUrl);
+            this.selectedFilePreviewUrl = null;
+        }
         this.selectedFile = null;
         const fileInput = this.inputAreaEl.querySelector('#media-file-input');
         if (fileInput) fileInput.value = '';
@@ -175,6 +187,7 @@ export class InputArea {
                 : `${(this.selectedFile.size / 1024).toFixed(1)} KB`;
 
             banner.innerHTML = `
+                ${isImage && this.selectedFilePreviewUrl ? `<img src="${this.selectedFilePreviewUrl}" alt="" class="file-banner-thumb">` : ''}
                 <div class="banner-content">
                     <span class="banner-label">${isImage ? 'Photo' : 'Document'} ready to send</span>
                     <span class="banner-text">${sanitizeText(this.selectedFile.name)} · ${sizeStr}</span>

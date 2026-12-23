@@ -31,6 +31,12 @@ export class NotificationToast {
     }
 
     handleNetworkChange(isOnline) {
+        const statusPill = document.querySelector('.live-status-pill');
+        if (statusPill) {
+            statusPill.classList.toggle('offline', !isOnline);
+            statusPill.innerHTML = `<span class="pulse-dot"></span>${isOnline ? 'Online' : 'Offline'}`;
+        }
+
         if (isOnline) {
             this.networkBanner.textContent = 'Connection restored.';
             this.networkBanner.className = 'network-banner online';

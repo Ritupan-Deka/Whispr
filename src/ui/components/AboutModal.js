@@ -16,6 +16,11 @@ export class AboutModal {
             this.element.style.display = 'none';
             document.body.appendChild(this.element);
         }
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && this.element.style.display === 'flex') {
+                this.hide();
+            }
+        });
         this.render();
     }
 
@@ -66,7 +71,7 @@ export class AboutModal {
                         </div>
                         <div class="feature-item">
                             <span class="feature-icon">${getIconHtml('check', 16)}</span>
-                            <div><strong>Smart Compression:</strong> Client-side Canvas image optimization reducing payload sizes by 90%.</div>
+                            <div><strong>Smart Compression:</strong> Client-side Canvas image resizing before upload.</div>
                         </div>
                         <div class="feature-item">
                             <span class="feature-icon">${getIconHtml('check', 16)}</span>
@@ -122,20 +127,20 @@ export class AboutModal {
                     <p>Need assistance or have feedback? We're here to help.</p>
                     
                     <div class="support-card-grid">
-                        <div class="support-card">
+                        <a class="support-card" href="https://github.com/ritupan-deka/Whispr/issues" target="_blank" rel="noopener noreferrer">
                             <span class="support-icon">${getIconHtml('message-square', 20)}</span>
                             <div>
                                 <strong>Community & Issues</strong>
-                                <p>Report bugs or request features on our official repository.</p>
+                                <p>Report bugs or request features on GitHub.</p>
                             </div>
-                        </div>
-                        <div class="support-card">
+                        </a>
+                        <a class="support-card" href="https://github.com/ritupan-deka/Whispr#readme" target="_blank" rel="noopener noreferrer">
                             <span class="support-icon">${getIconHtml('file-text', 20)}</span>
                             <div>
                                 <strong>Documentation</strong>
-                                <p>Learn about Whispr architecture and deployment guides.</p>
+                                <p>View Whispr setup and usage docs on GitHub.</p>
                             </div>
-                        </div>
+                        </a>
                     </div>
                 </div>
             `;

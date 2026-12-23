@@ -138,6 +138,12 @@ class WhisprApp {
     }
 
     bindGlobalEvents() {
+        // Show platform-appropriate shortcut hint
+        const kbd = document.querySelector('.search-kbd');
+        if (kbd && !/mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent)) {
+            kbd.textContent = 'Ctrl K';
+        }
+
         // Search Contacts Handler
         if (this.dom.searchBar) {
             this.dom.searchBar.addEventListener('input', (e) => {

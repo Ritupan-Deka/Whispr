@@ -2,6 +2,13 @@ import { formatTimestamp } from '../../utils/dateFormatter.js';
 import { sanitizeText, isValidUrl, isValidFileUrl } from '../../utils/sanitizer.js';
 import { getIconHtml } from '../icons.js';
 
+const REACTION_EMOJI = {
+    'thumbs-up': '👍',
+    'heart': '❤️',
+    'smile': '😊',
+    'flame': '🔥'
+};
+
 export class MessageStream {
     constructor({ outputEl, currentUid, onReply, onDeleteMessage, onToggleReaction, onImageClick }) {
         this.outputEl = outputEl;
@@ -12,12 +19,17 @@ export class MessageStream {
         this.onImageClick = onImageClick;
         this.messages = [];
 
-        // Single delegated listener to close open reaction popovers without leaking per render
+        // Single delegated listener to close open reaction popovers & touch action bars
         document.addEventListener('click', (e) => {
             if (!this.outputEl) return;
             this.outputEl.querySelectorAll('.emoji-picker-popover').forEach(pop => {
                 if (pop.style.display === 'flex' && !pop.parentElement.contains(e.target)) {
                     pop.style.display = 'none';
+                }
+            });
+            this.outputEl.querySelectorAll('.message-group.actions-open').forEach(grp => {
+                if (!grp.contains(e.target)) {
+                    grp.classList.remove('actions-open');
                 }
             });
         }, { passive: true });
@@ -126,8 +138,8 @@ export class MessageStream {
                     reactionCounts[emo] = (reactionCounts[emo] || 0) + 1;
                 }
                 const pills = Object.entries(reactionCounts).map(([iconType, count]) => `
-                    <span class="reaction-pill" data-emoji="${iconType}" role="button" title="React">
-                        ${getIconHtml(iconType, 12)} ${count > 1 ? count : ''}
+                    <span class="reaction-pill" data-emoji="${sanitizeText(iconType)}" role="button" title="React">
+                        ${REACTION_EMOJI[iconType] || sanitizeText(iconType)} ${count > 1 ? count : ''}
                     </span>
                 `).join('');
                 if (pills) {
@@ -165,10 +177,10 @@ export class MessageStream {
                     ${isSent ? `<button class="action-btn delete-btn" title="Delete" type="button">${getIconHtml('trash', 14)}</button>` : ''}
                 </div>
                 <div class="emoji-picker-popover" style="display: none;" role="dialog" aria-label="Choose reaction">
-                    <button type="button" class="reaction-opt" data-emoji="thumbs-up" title="Like">${getIconHtml('thumbs-up', 16)}</button>
-                    <button type="button" class="reaction-opt" data-emoji="heart" title="Love">${getIconHtml('heart', 16)}</button>
-                    <button type="button" class="reaction-opt" data-emoji="smile" title="Smile">${getIconHtml('smile', 16)}</button>
-                    <button type="button" class="reaction-opt" data-emoji="flame" title="Fire">${getIconHtml('flame', 16)}</button>
+                    <button type="button" class="reaction-opt" data-emoji="thumbs-up" title="Like">👍</button>
+                    <button type="button" class="reaction-opt" data-emoji="heart" title="Love">❤️</button>
+                    <button type="button" class="reaction-opt" data-emoji="smile" title="Smile">😊</button>
+                    <button type="button" class="reaction-opt" data-emoji="flame" title="Fire">🔥</button>
                 </div>
             `;
 
@@ -180,6 +192,17 @@ export class MessageStream {
     }
 
     bindMessageEvents(cardEl, msg) {
+        // Tap bubble to toggle actions bar on touch devices
+        const bubble = cardEl.querySelector('.bubble');
+        if (bubble) {
+            bubble.addEventListener('click', (e) => {
+                if (e.target.closest('a, button, img, .reaction-pill')) return;
+                const wasOpen = cardEl.classList.contains('actions-open');
+                this.outputEl?.querySelectorAll('.message-group.actions-open').forEach(g => g.classList.remove('actions-open'));
+                if (!wasOpen) cardEl.classList.add('actions-open');
+            });
+        }
+
         // Image → lightbox
         const img = cardEl.querySelector('.chat-image-attachment');
         if (img) {

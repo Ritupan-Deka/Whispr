@@ -48,13 +48,7 @@ export class ChatHeader {
                 </div>
             </div>
             <div class="header-actions">
-                <button class="icon-nav-btn" type="button" aria-label="Voice call" title="Voice call (coming soon)" disabled style="opacity:0.4;cursor:default;">
-                    ${getIconHtml('phone', 16)}
-                </button>
-                <button class="icon-nav-btn" type="button" aria-label="Video call" title="Video call (coming soon)" disabled style="opacity:0.4;cursor:default;">
-                    ${getIconHtml('video', 16)}
-                </button>
-                <button class="icon-nav-btn delete-chat-btn" type="button" aria-label="Delete chat history" title="Delete History">
+                <button class="icon-nav-btn delete-chat-btn" type="button" aria-label="Clear chat history" title="Clear History">
                     ${getIconHtml('trash', 16)}
                 </button>
             </div>

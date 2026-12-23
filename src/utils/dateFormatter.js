@@ -6,24 +6,8 @@ export function formatTimestamp(timestamp) {
     if (!timestamp) return '';
     const date = new Date(timestamp);
     if (isNaN(date.getTime())) return '';
-
-    const now = new Date();
-    const isToday = date.toDateString() === now.toDateString();
-
-    const yesterday = new Date(now);
-    yesterday.setDate(now.getDate() - 1);
-    const isYesterday = date.toDateString() === yesterday.toDateString();
-
-    const timeStr = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-    if (isToday) {
-        return `Today at ${timeStr}`;
-    } else if (isYesterday) {
-        return `Yesterday at ${timeStr}`;
-    } else {
-        const dateStr = date.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
-        return `${dateStr}, ${timeStr}`;
-    }
+    // Compact time only — date dividers already show the day in the message stream
+    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
 export function formatShortTime(timestamp) {
