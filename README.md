@@ -22,7 +22,7 @@ To install and run Whispr, follow these steps:
 1. Clone the repository:
 
     ```bash
-    git clone https://github.com/yourusername/Whispr.git
+    git clone https://github.com/ritupan-deka/Whispr.git
     ```
 
 2. Navigate to the project directory:
@@ -54,7 +54,7 @@ After starting the application, open your web browser and navigate to `localhost
 
 ## Contributing
 
-We welcome contributions! Please read our [contributing guidelines](CONTRIBUTING.md) for more details.
+We welcome contributions! Feel free to open an issue or submit a pull request.
 
 ## License
 

@@ -33,6 +33,14 @@ export function isValidUrl(url) {
     return trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('data:image/');
 }
 
+export function isValidFileUrl(url) {
+    if (!url || typeof url !== 'string') return false;
+    const trimmed = url.trim().toLowerCase();
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) return true;
+    // Allow safe document/media data URLs (reject HTML, SVG, JS)
+    return /^data:(application\/|text\/plain|text\/csv|image\/(?!svg\+xml))/.test(trimmed);
+}
+
 export function getAvatarUrl(url, name) {
     if (url && isValidUrl(url)) {
         return url;

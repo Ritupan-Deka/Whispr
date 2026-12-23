@@ -1,5 +1,5 @@
 import { formatTimestamp } from '../../utils/dateFormatter.js';
-import { sanitizeText, isValidUrl } from '../../utils/sanitizer.js';
+import { sanitizeText, isValidUrl, isValidFileUrl } from '../../utils/sanitizer.js';
 import { getIconHtml } from '../icons.js';
 
 export class MessageStream {
@@ -11,6 +11,16 @@ export class MessageStream {
         this.onToggleReaction = onToggleReaction;
         this.onImageClick = onImageClick;
         this.messages = [];
+
+        // Single delegated listener to close open reaction popovers without leaking per render
+        document.addEventListener('click', (e) => {
+            if (!this.outputEl) return;
+            this.outputEl.querySelectorAll('.emoji-picker-popover').forEach(pop => {
+                if (pop.style.display === 'flex' && !pop.parentElement.contains(e.target)) {
+                    pop.style.display = 'none';
+                }
+            });
+        }, { passive: true });
     }
 
     setCurrentUid(uid) {
@@ -84,7 +94,7 @@ export class MessageStream {
                     </div>
                 `;
             // Attachment: Document
-            } else if (msg.mediaType === 'document' && isValidUrl(msg.mediaUrl)) {
+            } else if (msg.mediaType === 'document' && isValidFileUrl(msg.mediaUrl)) {
                 const sizeText = msg.fileSize
                     ? (msg.fileSize > 1024 * 1024
                         ? `${(msg.fileSize / (1024 * 1024)).toFixed(1)} MB`
@@ -97,7 +107,7 @@ export class MessageStream {
                             <span class="doc-title">${sanitizeText(msg.fileName || msg.message || 'Document')}</span>
                             ${sizeText ? `<span class="doc-size">${sizeText}</span>` : ''}
                         </div>
-                        <a href="${msg.mediaUrl}" target="_blank" rel="noopener noreferrer" class="doc-download-btn" title="Download" download="${sanitizeText(msg.fileName || 'Document')}">
+                        <a href="${sanitizeText(msg.mediaUrl)}" target="_blank" rel="noopener noreferrer" class="doc-download-btn" title="Download" download="${sanitizeText(msg.fileName || 'Document')}">
                             ${getIconHtml('download', 16)}
                         </a>
                     </div>
@@ -192,11 +202,6 @@ export class MessageStream {
                     popover.style.display = 'none';
                 });
             });
-            document.addEventListener('click', (e) => {
-                if (!cardEl.contains(e.target)) {
-                    popover.style.display = 'none';
-                }
-            }, { passive: true });
         }
 
         // Reaction pill clicks

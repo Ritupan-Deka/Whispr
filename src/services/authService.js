@@ -14,6 +14,7 @@ import {
     set, 
     update, 
     onValue, 
+    off,
     onDisconnect, 
     get, 
     serverTimestamp 
@@ -27,6 +28,8 @@ export const AuthService = {
     currentUser: null,
     userProfile: null,
     presenceBound: false,
+    connectedRef: null,
+    connectedListener: null,
 
     /**
      * Subscribe to Firebase Auth state changes.
@@ -94,18 +97,25 @@ export const AuthService = {
         const user = userCredential.user;
         const avatarUrl = user.photoURL || generateUserAvatar(user.displayName || user.email);
 
+        const userRef = ref(db, `users/${user.uid}`);
+        const existingSnap = await get(userRef);
         const profileData = {
             uid: user.uid,
             name: user.displayName || user.email.split('@')[0],
             email: user.email,
             status: 'Online',
             avatarUrl: avatarUrl,
-            lastSeen: serverTimestamp(),
-            createdAt: serverTimestamp()
+            lastSeen: serverTimestamp()
         };
 
-        await set(ref(db, `users/${user.uid}`), profileData);
-        this.userProfile = profileData;
+        if (existingSnap.exists()) {
+            await update(userRef, profileData);
+            this.userProfile = { ...existingSnap.val(), ...profileData };
+        } else {
+            profileData.createdAt = serverTimestamp();
+            await set(userRef, profileData);
+            this.userProfile = profileData;
+        }
         return user;
     },
 
@@ -195,7 +205,7 @@ export const AuthService = {
         const connectedRef = ref(db, '.info/connected');
         const userRef = ref(db, `users/${uid}`);
 
-        onValue(connectedRef, (snap) => {
+        const listener = (snap) => {
             if (snap.val() === true) {
                 // Configure automatic offline status on disconnect/tab closure
                 onDisconnect(userRef).update({
@@ -210,12 +220,20 @@ export const AuthService = {
                     lastSeen: serverTimestamp()
                 });
             }
-        });
+        };
 
+        onValue(connectedRef, listener);
+        this.connectedRef = connectedRef;
+        this.connectedListener = listener;
         this.presenceBound = true;
     },
 
     unbindPresence() {
+        if (this.connectedRef && this.connectedListener) {
+            off(this.connectedRef, 'value', this.connectedListener);
+        }
+        this.connectedRef = null;
+        this.connectedListener = null;
         this.presenceBound = false;
     }
 };

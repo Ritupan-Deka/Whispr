@@ -46,18 +46,13 @@ export const ChatService = {
             }
 
             const usersMap = snapshot.val();
-            const contactsList = [];
+            const entries = Object.entries(usersMap).filter(([uid, user]) => uid !== currentUid && user && user.name);
 
-            for (const uid in usersMap) {
-                if (uid === currentUid) continue;
-                const user = usersMap[uid];
-                if (!user || !user.name) continue;
-
-                // Fetch last message snippet & unread count for contact list
+            const contactsList = await Promise.all(entries.map(async ([uid, user]) => {
                 const chatId = this.getChatChannelId(currentUid, uid);
                 const lastMsgData = await this.fetchLastMessageSummary(chatId, currentUid);
 
-                contactsList.push({
+                return {
                     uid: uid,
                     name: user.name,
                     status: user.status || 'Offline',
@@ -66,8 +61,8 @@ export const ChatService = {
                     lastMessage: lastMsgData.text,
                     lastMessageTime: lastMsgData.timestamp,
                     unreadCount: lastMsgData.unreadCount
-                });
-            }
+                };
+            }));
 
             // Sort contacts by latest message timestamp or online status
             contactsList.sort((a, b) => {
@@ -90,17 +85,21 @@ export const ChatService = {
     async fetchLastMessageSummary(chatId, currentUid) {
         if (!chatId) return { text: '', timestamp: 0, unreadCount: 0 };
         try {
-            const messagesRef = query(ref(db, `chats/${chatId}/messages`), limitToLast(20));
-            const snap = await get(messagesRef);
-            if (!snap.exists()) return { text: '', timestamp: 0, unreadCount: 0 };
+            const [messagesSnap, clearedSnap] = await Promise.all([
+                get(query(ref(db, `chats/${chatId}/messages`), limitToLast(20))),
+                get(ref(db, `chats/${chatId}/clearedAt/${currentUid}`))
+            ]);
+            if (!messagesSnap.exists()) return { text: '', timestamp: 0, unreadCount: 0 };
 
-            const messages = snap.val();
+            const clearedAt = clearedSnap.exists() ? (clearedSnap.val() || 0) : 0;
+            const messages = messagesSnap.val();
             const keys = Object.keys(messages);
             let lastMsg = null;
             let unread = 0;
 
             keys.forEach(k => {
                 const msg = messages[k];
+                if ((msg.timestamp || 0) <= clearedAt) return;
                 if (msg.senderUid !== currentUid && msg.status !== 'read') {
                     unread++;
                 }
@@ -129,20 +128,24 @@ export const ChatService = {
 
         if (!chatId) return;
 
-        const messagesRef = ref(db, `chats/${chatId}/messages`);
+        const messagesRef = query(ref(db, `chats/${chatId}/messages`), limitToLast(100));
         this.activeListeners.messagesRef = messagesRef;
 
-        onValue(messagesRef, (snapshot) => {
+        onValue(messagesRef, async (snapshot) => {
             if (!snapshot.exists()) {
                 onMessagesUpdated([]);
                 return;
             }
+
+            const clearedSnap = await get(ref(db, `chats/${chatId}/clearedAt/${currentUid}`)).catch(() => null);
+            const clearedAt = (clearedSnap && clearedSnap.exists()) ? (clearedSnap.val() || 0) : 0;
 
             const rawData = snapshot.val();
             const messageList = [];
 
             for (const id in rawData) {
                 const msg = rawData[id];
+                if ((msg.timestamp || 0) <= clearedAt) continue;
                 msg.id = id;
                 messageList.push(msg);
 
@@ -288,11 +291,11 @@ export const ChatService = {
     },
 
     /**
-     * Delete full chat history for a channel.
+     * Hide chat history up to now for the current user only (preserves the other user's copy).
      */
-    async deleteChatHistory(chatId) {
-        if (!chatId) return;
-        return remove(ref(db, `chats/${chatId}`));
+    async deleteChatHistory(chatId, uid) {
+        if (!chatId || !uid) return;
+        return set(ref(db, `chats/${chatId}/clearedAt/${uid}`), serverTimestamp());
     },
 
     /**

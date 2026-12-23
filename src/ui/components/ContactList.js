@@ -13,6 +13,7 @@ export class ContactList {
         this.filterQuery = '';
         this.tabFilter = 'all';
         this.activeUid = null;
+        this.isLoading = true;
     }
 
     setProfile(userProfile) {
@@ -55,6 +56,7 @@ export class ContactList {
     }
 
     setContacts(contactsList) {
+        this.isLoading = false;
         this.contacts = contactsList;
         this.render();
     }
@@ -86,8 +88,8 @@ export class ContactList {
             return true;
         });
 
-        if (filtered.length === 0 && this.contacts.length === 0) {
-            // Show skeleton loaders while loading
+        if (this.isLoading && this.contacts.length === 0) {
+            // Show skeleton loaders while initial contacts load
             for (let i = 0; i < 5; i++) {
                 const skeleton = document.createElement('div');
                 skeleton.className = 'contact-skeleton';

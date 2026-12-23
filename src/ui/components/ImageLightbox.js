@@ -1,3 +1,4 @@
+import { isValidUrl } from '../../utils/sanitizer.js';
 import { getIconHtml } from '../icons.js';
 
 export class ImageLightbox {
@@ -30,13 +31,15 @@ export class ImageLightbox {
     }
 
     show(imageUrl) {
-        if (!imageUrl) return;
+        if (!imageUrl || !isValidUrl(imageUrl)) return;
         this.element.innerHTML = `
             <div class="lightbox-content">
                 <button class="lightbox-close" aria-label="Close image viewer">${getIconHtml('x', 24)}</button>
-                <img src="${imageUrl}" alt="Full preview" class="lightbox-img">
+                <img alt="Full preview" class="lightbox-img">
             </div>
         `;
+        const img = this.element.querySelector('.lightbox-img');
+        if (img) img.src = imageUrl;
         this.element.style.display = 'flex';
     }
 

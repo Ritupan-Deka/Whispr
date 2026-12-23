@@ -94,7 +94,9 @@ class WhisprApp {
 
         // Auth Modal Component — do NOT show eagerly; wait for Firebase to confirm session
         this.authModal = new AuthModal({
-            onGuest: (name) => AuthService.loginAsGuest(name),
+            onLogin: (email, password) => AuthService.login(email, password),
+            onRegister: (email, password, name) => AuthService.register(email, password, name),
+            onResetPassword: (email) => AuthService.resetPassword(email),
             onGoogleLogin: () => AuthService.loginWithGoogle(),
             onOpenAbout: (tab) => this.aboutModal.show(tab)
         });
@@ -367,10 +369,10 @@ class WhisprApp {
 
     async handleConfirmDeleteChat() {
         if (this.dom.confirmDialogModal?.close) this.dom.confirmDialogModal.close();
-        if (!this.activeChatId) return;
+        if (!this.activeChatId || !this.currentUser) return;
         try {
-            await ChatService.deleteChatHistory(this.activeChatId);
-            this.toast.show('Chat history deleted.', 'info');
+            await ChatService.deleteChatHistory(this.activeChatId, this.currentUser.uid);
+            this.toast.show('Chat history cleared for you.', 'info');
             this.showWelcomeView();
         } catch (err) {
             this.toast.show('Failed to delete chat history.', 'error');

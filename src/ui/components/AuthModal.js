@@ -1,10 +1,13 @@
 import { getIconHtml } from '../icons.js';
 
 export class AuthModal {
-    constructor({ onGuest, onGoogleLogin, onOpenAbout }) {
-        this.onGuest = onGuest;
+    constructor({ onLogin, onRegister, onResetPassword, onGoogleLogin, onOpenAbout }) {
+        this.onLogin = onLogin;
+        this.onRegister = onRegister;
+        this.onResetPassword = onResetPassword;
         this.onGoogleLogin = onGoogleLogin;
         this.onOpenAbout = onOpenAbout;
+        this.mode = 'login'; // 'login' | 'register'
         this.element = null;
         this.init();
     }
@@ -52,6 +55,18 @@ export class AuthModal {
                     <div class="divider"><span>OR</span></div>
 
                     <form id="email-instant-form" class="auth-form" novalidate>
+                        ${this.mode === 'register' ? `
+                        <div class="form-group">
+                            <label for="auth-name">Display name</label>
+                            <input
+                                id="auth-name"
+                                type="text"
+                                placeholder="Your name"
+                                maxlength="50"
+                                required
+                                autocomplete="name"
+                            >
+                        </div>` : ''}
                         <div class="form-group">
                             <label for="instant-email">Email address</label>
                             <input
@@ -63,7 +78,26 @@ export class AuthModal {
                                 spellcheck="false"
                             >
                         </div>
-                        <button class="auth-submit-btn" type="submit">Continue with Email</button>
+                        <div class="form-group">
+                            <label for="auth-password">Password</label>
+                            <input
+                                id="auth-password"
+                                type="password"
+                                placeholder="••••••••"
+                                minlength="6"
+                                required
+                                autocomplete="${this.mode === 'register' ? 'new-password' : 'current-password'}"
+                            >
+                        </div>
+                        <button class="auth-submit-btn" type="submit">${this.mode === 'register' ? 'Create Account' : 'Sign In'}</button>
+                        <div class="auth-footer-links" style="margin-top: 4px;">
+                            <button type="button" class="auth-link-btn" id="auth-mode-toggle">
+                                ${this.mode === 'register' ? 'Already have an account? Sign in' : 'Need an account? Create one'}
+                            </button>
+                            ${this.mode === 'login' ? `
+                            <span aria-hidden="true">·</span>
+                            <button type="button" class="auth-link-btn" id="auth-reset-btn">Forgot password?</button>` : ''}
+                        </div>
                     </form>
                 </div>
 
@@ -100,24 +134,65 @@ export class AuthModal {
             });
         }
 
-        // Email form
+        // Email/Password form
         const instantForm = this.element.querySelector('#email-instant-form');
         if (instantForm) {
             instantForm.addEventListener('submit', async (e) => {
                 e.preventDefault();
                 this.clearError();
-                const emailInput = this.element.querySelector('#instant-email');
-                const email = emailInput.value.trim();
-                if (!email) return;
-                const displayName = email.split('@')[0];
+                const email = this.element.querySelector('#instant-email')?.value.trim() || '';
+                const password = this.element.querySelector('#auth-password')?.value || '';
+                const name = this.element.querySelector('#auth-name')?.value.trim() || '';
+
+                if (!email || !password) {
+                    this.showError('Please enter your email and password.');
+                    return;
+                }
+                if (this.mode === 'register' && !name) {
+                    this.showError('Please enter a display name.');
+                    return;
+                }
+
                 const submitBtn = instantForm.querySelector('.auth-submit-btn');
+                const origLabel = submitBtn ? submitBtn.textContent : '';
                 if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Connecting…'; }
                 try {
-                    await this.onGuest(displayName);
-                    this.hide();
+                    if (this.mode === 'register') {
+                        await this.onRegister(email, password, name);
+                    } else {
+                        await this.onLogin(email, password);
+                    }
                 } catch (err) {
                     this.showError(this.formatAuthError(err));
-                    if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Continue with Email'; }
+                    if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = origLabel; }
+                }
+            });
+        }
+
+        // Toggle login / register mode
+        const toggleBtn = this.element.querySelector('#auth-mode-toggle');
+        if (toggleBtn) {
+            toggleBtn.addEventListener('click', () => {
+                this.mode = this.mode === 'login' ? 'register' : 'login';
+                this.render();
+            });
+        }
+
+        // Password reset
+        const resetBtn = this.element.querySelector('#auth-reset-btn');
+        if (resetBtn) {
+            resetBtn.addEventListener('click', async () => {
+                this.clearError();
+                const email = this.element.querySelector('#instant-email')?.value.trim() || '';
+                if (!email) {
+                    this.showError('Enter your email address above first.');
+                    return;
+                }
+                try {
+                    await this.onResetPassword(email);
+                    this.showError('Password reset email sent. Check your inbox.');
+                } catch (err) {
+                    this.showError(this.formatAuthError(err));
                 }
             });
         }
