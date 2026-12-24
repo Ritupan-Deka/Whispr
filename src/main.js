@@ -131,9 +131,10 @@ class WhisprApp {
         // Input Area Component
         this.inputArea = new InputArea({
             inputAreaEl: this.dom.inputAreaContainer,
-            onSendMessage: (text, replyTo) => this.handleSendMessage(text, replyTo),
-            onSendMedia: (file) => this.handleSendMedia(file),
-            onTypingChange: (isTyping) => this.handleTypingChange(isTyping)
+            onSendMessage: (chatId, text, replyTo) => this.handleSendMessage(chatId, text, replyTo),
+            onSendMedia: (chatId, file) => this.handleSendMedia(chatId, file),
+            onTypingChange: (chatId, isTyping) => this.handleTypingChange(chatId, isTyping),
+            onFileTooLarge: (limitMb) => this.toast.show(`File is too large. The limit is ${limitMb} MB.`, 'error')
         });
     }
 
@@ -252,6 +253,7 @@ class WhisprApp {
     }
 
     async handleLogout() {
+        this.showWelcomeView();
         try {
             await AuthService.logout();
             this.toast.show('Logged out successfully.', 'info');
@@ -267,7 +269,7 @@ class WhisprApp {
 
         this.chatHeader.setContact(contact);
         this.inputArea.show();
-        this.inputArea.clearReply();
+        this.inputArea.setChat(this.activeChatId);
 
         // Subscribe to messages in active channel
         ChatService.subscribeToMessages(this.activeChatId, this.currentUser.uid, (messages) => {
@@ -298,7 +300,11 @@ class WhisprApp {
     showWelcomeView() {
         this.activeContact = null;
         this.activeChatId = null;
+        ChatService.subscribeToMessages(null);
+        ChatService.subscribeToTyping(null);
         this.chatHeader.setContact(null);
+        this.contactList.setActiveContact(null);
+        this.inputArea.setChat(null);
         this.inputArea.hide();
         this.messageStream.setMessages([]);
         if (window.innerWidth < 768) {
@@ -306,11 +312,11 @@ class WhisprApp {
         }
     }
 
-    async handleSendMessage(text, replyTo) {
-        if (!this.activeChatId || !this.currentUser) return;
+    async handleSendMessage(chatId, text, replyTo) {
+        if (!chatId || !this.currentUser) return;
         try {
             await ChatService.sendMessage(
-                this.activeChatId,
+                chatId,
                 this.currentUser.uid,
                 this.userProfile.name,
                 text,
@@ -321,15 +327,15 @@ class WhisprApp {
         }
     }
 
-    async handleSendMedia(file) {
-        if (!this.activeChatId || !this.currentUser || !file) return;
+    async handleSendMedia(chatId, file) {
+        if (!chatId || !this.currentUser || !file) return;
         try {
             const isImage = file.type.startsWith('image/');
             this.toast.show(isImage ? 'Compressing and uploading photo...' : 'Uploading document...', 'info');
 
             const fileData = await StorageService.uploadAttachment(file, this.currentUser.uid);
             await ChatService.sendFileAttachment(
-                this.activeChatId,
+                chatId,
                 this.currentUser.uid,
                 this.userProfile.name,
                 fileData
@@ -340,9 +346,9 @@ class WhisprApp {
         }
     }
 
-    handleTypingChange(isTyping) {
-        if (this.activeChatId && this.currentUser) {
-            ChatService.setTypingStatus(this.activeChatId, this.currentUser.uid, isTyping);
+    handleTypingChange(chatId, isTyping) {
+        if (chatId && this.currentUser) {
+            ChatService.setTypingStatus(chatId, this.currentUser.uid, isTyping);
         }
     }
 
@@ -381,7 +387,7 @@ class WhisprApp {
             this.toast.show('Chat history cleared for you.', 'info');
             this.showWelcomeView();
         } catch (err) {
-            this.toast.show('Failed to delete chat history.', 'error');
+            this.toast.show('Failed to clear chat history.', 'error');
         }
     }
 }

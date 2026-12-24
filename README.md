@@ -4,20 +4,20 @@
 
 ## Overview
 
-Whispr is a modern, responsive web-based chat application that enables real-time communication between users. It features a clean, intuitive interface with support for direct messaging and customizable themes.
+Whispr is a modern, responsive web-based chat application that enables real-time communication between users. It features a clean, dark interface for one-to-one messaging with photos and documents.
 
 ## Features
 
 - Real-time messaging with WebSocket technology
 - Responsive design for desktop, tablet, and mobile devices
-- Customizable themes with light and dark mode support
-- User authentication and profile management
+- Photo and document sharing up to 25 MB
+- Sign-in with Google or email and password
 - Message history and persistence
 - Clean, modern user interface
 
 ## Installation
 
-To install and run Whispr, follow these steps:
+To install and run Whispr, you need Node.js 24.12 or newer. Follow these steps:
 
 1. Clone the repository:
 
@@ -47,8 +47,8 @@ To install and run Whispr, follow these steps:
 
 After starting the application, open your web browser and navigate to `localhost:3000`. You can:
 
-- Log in with your credentials
-- View and update your profile
+- Log in with Google or your email and password
+- Reply to messages and react with emoji
 - Start conversations with other users
 - Send and receive messages in real-time
 

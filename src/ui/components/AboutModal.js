@@ -62,7 +62,7 @@ export class AboutModal {
             return `
                 <div class="info-section">
                     <h3>About Whispr</h3>
-                    <p>Whispr is a modern, high-performance real-time web messenger built for fast, secure, and seamless communication. Designed with a minimal agency-grade dark aesthetic and client-side optimization.</p>
+                    <p>Whispr is a real-time web messenger for one-to-one chats, with a clean dark interface.</p>
                     
                     <div class="feature-list-grid">
                         <div class="feature-item">
@@ -79,7 +79,7 @@ export class AboutModal {
                         </div>
                         <div class="feature-item">
                             <span class="feature-icon">${getIconHtml('check', 16)}</span>
-                            <div><strong>Single Sign-On:</strong> One-click Google OAuth and passwordless authentication.</div>
+                            <div><strong>Sign-In:</strong> One-click Google login, or email and password.</div>
                         </div>
                     </div>
                 </div>
@@ -88,17 +88,17 @@ export class AboutModal {
             return `
                 <div class="info-section">
                     <h3>Privacy Policy</h3>
-                    <p>Your privacy is fundamental to Whispr. We operate under strict data minimization and protection standards.</p>
+                    <p>This is what Whispr stores and what you can remove.</p>
                     
                     <div class="legal-block">
                         <h4>1. Data Collection</h4>
-                        <p>We collect only essential account information (display name, email, avatar URL) and message payload metadata required to deliver real-time chat sessions.</p>
+                        <p>We store your display name, email, avatar, online status, last seen time, and the messages and files you send. Every signed-in user can see your display name, avatar, online status and last seen time.</p>
                         
                         <h4>2. Media & Storage Security</h4>
-                        <p>Uploaded photos are compressed locally on your device prior to transmission. All document and photo attachments are stored securely in isolated Firebase Storage buckets.</p>
+                        <p>Photos are compressed on your device before upload, except GIFs. Photos and documents are stored with Google Firebase.</p>
                         
                         <h4>3. User Data Control</h4>
-                        <p>You retain full ownership of your data. You can delete individual messages or clear full conversation history at any time with permanent server deletion.</p>
+                        <p>You can delete messages you sent. This removes the message for both people, but an attached file may stay in storage. Clearing a chat only hides its current messages from you. They stay on the server, and the other person still sees them.</p>
                     </div>
                 </div>
             `;
@@ -116,7 +116,7 @@ export class AboutModal {
                         <p>You are responsible for maintaining the security of your account credentials and all activities occurring under your authenticated session.</p>
                         
                         <h4>3. Service Availability</h4>
-                        <p>Whispr is provided "as is" with high-availability cloud infrastructure. We continuously monitor uptime and system health.</p>
+                        <p>Whispr is provided "as is", with no guarantee that it will always be available.</p>
                     </div>
                 </div>
             `;

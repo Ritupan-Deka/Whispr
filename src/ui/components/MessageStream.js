@@ -102,7 +102,7 @@ export class MessageStream {
             if (msg.mediaType === 'image' && isValidUrl(msg.mediaUrl)) {
                 innerHtml += `
                     <div class="media-bubble">
-                        <img src="${msg.mediaUrl}" alt="Shared image" class="chat-image-attachment" loading="lazy">
+                        <img src="${sanitizeText(msg.mediaUrl)}" alt="Shared image" class="chat-image-attachment" loading="lazy">
                     </div>
                 `;
             // Attachment: Document

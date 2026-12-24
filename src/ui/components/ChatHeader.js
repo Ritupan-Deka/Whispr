@@ -30,7 +30,7 @@ export class ChatHeader {
 
         this.headerEl.style.display = 'flex';
         const isOnline = this.contact.status === 'Online';
-        const avatarSrc = getAvatarUrl(this.contact.avatarUrl, this.contact.name);
+        const avatarSrc = sanitizeText(getAvatarUrl(this.contact.avatarUrl, this.contact.name));
 
         this.headerEl.innerHTML = `
             <div class="header-left">

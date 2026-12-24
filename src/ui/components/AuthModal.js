@@ -162,8 +162,10 @@ export class AuthModal {
                     } else {
                         await this.onLogin(email, password);
                     }
+                    instantForm.reset();
                 } catch (err) {
                     this.showError(this.formatAuthError(err));
+                } finally {
                     if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = origLabel; }
                 }
             });

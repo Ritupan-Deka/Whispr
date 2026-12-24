@@ -18,7 +18,7 @@ export class ContactList {
 
     setProfile(userProfile) {
         if (!this.profileEl || !userProfile) return;
-        const avatarSrc = getAvatarUrl(userProfile.avatarUrl, userProfile.name);
+        const avatarSrc = sanitizeText(getAvatarUrl(userProfile.avatarUrl, userProfile.name));
 
         this.profileEl.innerHTML = `
             <div class="user-avatar-wrap">
@@ -124,7 +124,7 @@ export class ContactList {
             contactItem.setAttribute('aria-label', `Chat with ${contact.name}${isOnline ? ', online' : ''}`);
 
             const timeFormatted = contact.lastMessageTime ? formatShortTime(contact.lastMessageTime) : '';
-            const avatarSrc = getAvatarUrl(contact.avatarUrl, contact.name);
+            const avatarSrc = sanitizeText(getAvatarUrl(contact.avatarUrl, contact.name));
 
             contactItem.innerHTML = `
                 <div class="contact-avatar-wrap${isOnline ? ' online' : ''}">
@@ -138,7 +138,7 @@ export class ContactList {
                     </div>
                     <div class="contact-bottom">
                         <span class="contact-snippet">${sanitizeText(contact.lastMessage || (isOnline ? 'Online now' : 'Offline'))}</span>
-                        ${contact.unreadCount > 0 ? `<span class="unread-badge">${contact.unreadCount}</span>` : ''}
+                        ${contact.unreadCount > 0 && !isActive ? `<span class="unread-badge">${contact.unreadCount}</span>` : ''}
                     </div>
                 </div>
             `;

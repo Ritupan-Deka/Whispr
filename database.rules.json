@@ -18,7 +18,7 @@
         ".read": "auth != null && ($chatId.contains(auth.uid) || data.child('participants/' + auth.uid).exists())",
         "messages": {
           "$messageId": {
-            ".write": "auth != null && $chatId.contains(auth.uid) && ((!data.exists() && newData.child('senderUid').val() === auth.uid) || (data.exists() && data.child('senderUid').val() === auth.uid))",
+            ".write": "auth != null && $chatId.contains(auth.uid) && (!data.exists() || data.child('senderUid').val() === auth.uid) && (!newData.exists() || newData.child('senderUid').val() === auth.uid)",
             ".validate": "!newData.exists() || newData.hasChildren(['senderUid', 'timestamp', 'message'])",
             "status": {
               ".write": "auth != null && $chatId.contains(auth.uid) && newData.val() === 'read'"

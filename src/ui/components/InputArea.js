@@ -1,13 +1,17 @@
 import { sanitizeText } from '../../utils/sanitizer.js';
 import { getIconHtml } from '../icons.js';
+import { CONFIG } from '../../config/firebase.js';
 
 export class InputArea {
-    constructor({ inputAreaEl, onSendMessage, onSendMedia, onTypingChange }) {
+    constructor({ inputAreaEl, onSendMessage, onSendMedia, onTypingChange, onFileTooLarge }) {
         this.inputAreaEl = inputAreaEl;
         this.onSendMessage = onSendMessage;
         this.onSendMedia = onSendMedia;
         this.onTypingChange = onTypingChange;
+        this.onFileTooLarge = onFileTooLarge;
 
+        this.chatId = null;
+        this.drafts = {};
         this.replyMessage = null;
         this.selectedFile = null;
         this.selectedFilePreviewUrl = null;
@@ -21,6 +25,34 @@ export class InputArea {
         this.render();
     }
 
+    setChat(chatId) {
+        if (chatId === this.chatId) return;
+        const textInput = this.inputAreaEl.querySelector('#message-input');
+        this.stopTyping();
+        if (chatId) {
+            if (this.chatId) this.drafts[this.chatId] = textInput.value;
+        } else {
+            this.drafts = {};
+        }
+        this.chatId = chatId;
+        this.clearReply();
+        this.clearFile();
+        textInput.value = this.drafts[chatId] || '';
+        this.resizeInput(textInput);
+    }
+
+    stopTyping() {
+        if (!this.typingTimeout) return;
+        clearTimeout(this.typingTimeout);
+        this.typingTimeout = null;
+        this.onTypingChange(this.chatId, false);
+    }
+
+    resizeInput(textInput) {
+        textInput.style.height = 'auto';
+        if (textInput.value) textInput.style.height = Math.min(textInput.scrollHeight, 120) + 'px';
+    }
+
     setReplyMessage(msg) {
         this.replyMessage = msg;
         this.renderReplyPreview();
@@ -32,6 +64,11 @@ export class InputArea {
     }
 
     setSelectedFile(file) {
+        if (file.size > CONFIG.MAX_FILE_SIZE_BYTES) {
+            this.clearFile();
+            this.onFileTooLarge(CONFIG.MAX_FILE_SIZE_BYTES / (1024 * 1024));
+            return;
+        }
         if (this.selectedFilePreviewUrl) {
             URL.revokeObjectURL(this.selectedFilePreviewUrl);
             this.selectedFilePreviewUrl = null;
@@ -104,12 +141,11 @@ export class InputArea {
 
         // Auto-resize + typing indicator
         textInput.addEventListener('input', () => {
-            textInput.style.height = 'auto';
-            textInput.style.height = Math.min(textInput.scrollHeight, 120) + 'px';
+            this.resizeInput(textInput);
 
-            this.onTypingChange(true);
+            this.onTypingChange(this.chatId, true);
             if (this.typingTimeout) clearTimeout(this.typingTimeout);
-            this.typingTimeout = setTimeout(() => this.onTypingChange(false), 2000);
+            this.typingTimeout = setTimeout(() => this.stopTyping(), 2000);
         });
 
         // Enter to send (Shift+Enter = newline)
@@ -137,8 +173,7 @@ export class InputArea {
                     const char = chip.getAttribute('data-emoji');
                     textInput.value += char;
                     textInput.focus();
-                    textInput.style.height = 'auto';
-                    textInput.style.height = Math.min(textInput.scrollHeight, 120) + 'px';
+                    this.resizeInput(textInput);
                     emojiPopover.style.display = 'none';
                 });
             });
@@ -204,23 +239,23 @@ export class InputArea {
         const textInput = this.inputAreaEl.querySelector('#message-input');
         const text = textInput ? textInput.value.trim() : '';
 
-        if (this.selectedFile) {
-            const fileToSend = this.selectedFile;
-            this.clearFile();
-            await this.onSendMedia(fileToSend);
-        }
+        const chatId = this.chatId;
+        const fileToSend = this.selectedFile;
+        const replyObj = this.replyMessage;
 
         if (text) {
-            const replyObj = this.replyMessage;
             textInput.value = '';
-            textInput.style.height = 'auto';
+            this.resizeInput(textInput);
             this.clearReply();
-
-            if (this.typingTimeout) clearTimeout(this.typingTimeout);
-            this.onTypingChange(false);
-
-            await this.onSendMessage(text, replyObj);
+            this.stopTyping();
         }
+
+        if (fileToSend) {
+            this.clearFile();
+            await this.onSendMedia(chatId, fileToSend);
+        }
+
+        if (text) await this.onSendMessage(chatId, text, replyObj);
     }
 
     show() {

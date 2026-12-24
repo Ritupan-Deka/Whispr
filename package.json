@@ -8,7 +8,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "start": "vite"
+    "start": "vite",
+    "test": "node --test"
   },
   "keywords": [
     "chat",
@@ -20,11 +21,10 @@
   "author": "",
   "license": "MIT",
   "dependencies": {
-    "firebase": "^10.12.0",
-    "lucide": "^1.52.0"
+    "firebase": "^13.5.1"
   },
   "devDependencies": {
     "playwright": "^1.63.0",
-    "vite": "^5.2.0"
+    "vite": "^8.4.6"
   }
 }

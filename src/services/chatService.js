@@ -20,6 +20,7 @@ export const ChatService = {
         typingRef: null,
         statusRef: null
     },
+    contactChats: {},
 
     /**
      * Compute a deterministic private channel ID for any two users based on sorted UIDs.
@@ -39,18 +40,13 @@ export const ChatService = {
         }
         this.activeListeners.contactsRef = usersRef;
 
-        onValue(usersRef, async (snapshot) => {
-            if (!snapshot.exists()) {
-                onContactsUpdate([]);
-                return;
-            }
+        let users = [];
+        const emit = () => {
+            if (!users.every(([uid]) => this.contactChats[uid]?.isLoaded())) return;
 
-            const usersMap = snapshot.val();
-            const entries = Object.entries(usersMap).filter(([uid, user]) => uid !== currentUid && user && user.name);
-
-            const contactsList = await Promise.all(entries.map(async ([uid, user]) => {
-                const chatId = this.getChatChannelId(currentUid, uid);
-                const lastMsgData = await this.fetchLastMessageSummary(chatId, currentUid);
+            const contactsList = users.map(([uid, user]) => {
+                const chat = this.contactChats[uid];
+                const lastMsgData = this.summarizeMessages(chat.messages, chat.clearedAt, currentUid);
 
                 return {
                     uid: uid,
@@ -62,7 +58,7 @@ export const ChatService = {
                     lastMessageTime: lastMsgData.timestamp,
                     unreadCount: lastMsgData.unreadCount
                 };
-            }));
+            });
 
             // Sort contacts by latest message timestamp or online status
             contactsList.sort((a, b) => {
@@ -73,48 +69,61 @@ export const ChatService = {
             });
 
             onContactsUpdate(contactsList);
+        };
+
+        this.clearContactChats();
+        onValue(usersRef, (snapshot) => {
+            users = Object.entries(snapshot.val() || {}).filter(([uid, user]) => uid !== currentUid && user && user.name);
+
+            const currentUids = new Set(users.map(([uid]) => uid));
+            Object.keys(this.contactChats).filter(uid => !currentUids.has(uid)).forEach(uid => {
+                this.contactChats[uid].unsubscribe();
+                delete this.contactChats[uid];
+            });
+
+            currentUids.forEach(uid => {
+                if (!this.contactChats[uid]) {
+                    this.contactChats[uid] = this.watchContactChat(this.getChatChannelId(currentUid, uid), currentUid, emit);
+                }
+            });
+
+            emit();
         }, (err) => {
             console.error('Error fetching contacts:', err);
             if (onError) onError(err);
         });
     },
 
-    /**
-     * Fetch last message summary and unread count for a given channel.
-     */
-    async fetchLastMessageSummary(chatId, currentUid) {
-        if (!chatId) return { text: '', timestamp: 0, unreadCount: 0 };
-        try {
-            const [messagesSnap, clearedSnap] = await Promise.all([
-                get(query(ref(db, `chats/${chatId}/messages`), limitToLast(20))),
-                get(ref(db, `chats/${chatId}/clearedAt/${currentUid}`))
-            ]);
-            if (!messagesSnap.exists()) return { text: '', timestamp: 0, unreadCount: 0 };
-
-            const clearedAt = clearedSnap.exists() ? (clearedSnap.val() || 0) : 0;
-            const messages = messagesSnap.val();
-            const keys = Object.keys(messages);
-            let lastMsg = null;
-            let unread = 0;
-
-            keys.forEach(k => {
-                const msg = messages[k];
-                if ((msg.timestamp || 0) <= clearedAt) return;
-                if (msg.senderUid !== currentUid && msg.status !== 'read') {
-                    unread++;
-                }
-                lastMsg = msg;
-            });
-
-            const textSnippet = lastMsg ? (lastMsg.mediaType === 'image' ? '📷 Photo' : lastMsg.message) : '';
-            return {
-                text: textSnippet,
-                timestamp: lastMsg ? lastMsg.timestamp : 0,
-                unreadCount: unread
+    watchContactChat(chatId, currentUid, onChange) {
+        const chat = { isLoaded: () => chat.messages !== undefined && chat.clearedAt !== undefined };
+        const watch = (target, key) => {
+            const store = (value) => {
+                chat[key] = value;
+                onChange();
             };
-        } catch (err) {
-            return { text: '', timestamp: 0, unreadCount: 0 };
-        }
+            return onValue(target, (snapshot) => store(snapshot.val()), () => store(null));
+        };
+        const stops = [
+            watch(query(ref(db, `chats/${chatId}/messages`), limitToLast(20)), 'messages'),
+            watch(ref(db, `chats/${chatId}/clearedAt/${currentUid}`), 'clearedAt')
+        ];
+        chat.unsubscribe = () => stops.forEach(stop => stop());
+        return chat;
+    },
+
+    clearContactChats() {
+        Object.values(this.contactChats).forEach(chat => chat.unsubscribe());
+        this.contactChats = {};
+    },
+
+    summarizeMessages(messages, clearedAt, currentUid) {
+        const visible = Object.values(messages || {}).filter(msg => (msg.timestamp || 0) > (clearedAt || 0));
+        const lastMsg = visible.at(-1);
+        return {
+            text: lastMsg ? (lastMsg.mediaType === 'image' ? '📷 Photo' : lastMsg.message) : '',
+            timestamp: lastMsg ? lastMsg.timestamp : 0,
+            unreadCount: visible.filter(msg => msg.senderUid !== currentUid && msg.status !== 'read').length
+        };
     },
 
     /**
@@ -138,6 +147,7 @@ export const ChatService = {
             }
 
             const clearedSnap = await get(ref(db, `chats/${chatId}/clearedAt/${currentUid}`)).catch(() => null);
+            if (this.activeListeners.messagesRef !== messagesRef) return;
             const clearedAt = (clearedSnap && clearedSnap.exists()) ? (clearedSnap.val() || 0) : 0;
 
             const rawData = snapshot.val();
@@ -302,6 +312,7 @@ export const ChatService = {
      * Clean up all active listeners.
      */
     clearAllListeners() {
+        this.clearContactChats();
         for (const key in this.activeListeners) {
             if (this.activeListeners[key]) {
                 off(this.activeListeners[key]);

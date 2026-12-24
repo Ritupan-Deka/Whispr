@@ -30,6 +30,7 @@ export const AuthService = {
     presenceBound: false,
     connectedRef: null,
     connectedListener: null,
+    registration: null,
 
     /**
      * Subscribe to Firebase Auth state changes.
@@ -38,7 +39,9 @@ export const AuthService = {
         return onAuthStateChanged(auth, async (user) => {
             if (user) {
                 this.currentUser = user;
+                await this.registration?.catch(() => {});
                 this.userProfile = await this.fetchUserProfile(user.uid, user.displayName || user.email?.split('@')[0] || 'Guest User');
+                if (user.displayName) this.userProfile.name = user.displayName;
                 this.bindPresence(user.uid, this.userProfile.name);
                 callback(user, this.userProfile);
             } else {
@@ -53,7 +56,12 @@ export const AuthService = {
     /**
      * Register a new user with email, password, and display name.
      */
-    async register(email, password, displayName) {
+    register(email, password, displayName) {
+        this.registration = this.createAccount(email, password, displayName);
+        return this.registration;
+    },
+
+    async createAccount(email, password, displayName) {
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
         const user = userCredential.user;
         const avatarUrl = generateUserAvatar(displayName);
@@ -66,7 +74,6 @@ export const AuthService = {
         const profileData = {
             uid: user.uid,
             name: displayName,
-            email: email,
             status: 'Online',
             avatarUrl: avatarUrl,
             lastSeen: serverTimestamp(),
@@ -102,7 +109,6 @@ export const AuthService = {
         const profileData = {
             uid: user.uid,
             name: user.displayName || user.email.split('@')[0],
-            email: user.email,
             status: 'Online',
             avatarUrl: avatarUrl,
             lastSeen: serverTimestamp()
@@ -216,6 +222,7 @@ export const AuthService = {
                 // Set online status while active
                 update(userRef, {
                     name: name || 'User',
+                    email: null,
                     status: 'Online',
                     lastSeen: serverTimestamp()
                 });
