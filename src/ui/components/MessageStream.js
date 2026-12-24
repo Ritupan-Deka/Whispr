@@ -281,7 +281,7 @@ export class MessageStream {
                             <div class="welcome-feature-icon">${getIconHtml('image', 16)}</div>
                             <div class="welcome-feature-text">
                                 <strong>Media sharing</strong>
-                                <span>Photos and documents up to 25 MB</span>
+                                <span>Photos and documents up to 5 MB</span>
                             </div>
                         </div>
                         <div class="welcome-feature">

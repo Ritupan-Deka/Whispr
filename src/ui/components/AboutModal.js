@@ -75,7 +75,7 @@ export class AboutModal {
                         </div>
                         <div class="feature-item">
                             <span class="feature-icon">${getIconHtml('check', 16)}</span>
-                            <div><strong>Document Sharing:</strong> Native support for PDFs, DOCX, TXT, and ZIP archives up to 25MB.</div>
+                            <div><strong>Document Sharing:</strong> Native support for PDFs, DOCX, TXT, and ZIP archives up to 5 MB.</div>
                         </div>
                         <div class="feature-item">
                             <span class="feature-icon">${getIconHtml('check', 16)}</span>

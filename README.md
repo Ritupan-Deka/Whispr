@@ -10,7 +10,7 @@ Whispr is a modern, responsive web-based chat application that enables real-time
 
 - Real-time messaging with WebSocket technology
 - Responsive design for desktop, tablet, and mobile devices
-- Photo and document sharing up to 25 MB
+- Photo and document sharing up to 5 MB
 - Sign-in with Google or email and password
 - Message history and persistence
 - Clean, modern user interface

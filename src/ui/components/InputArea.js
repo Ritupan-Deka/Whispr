@@ -97,7 +97,7 @@ export class InputArea {
             <div id="file-banner" class="file-banner" style="display: none;"></div>
             <div class="composer-row">
                 <input type="file" id="media-file-input" style="display: none;" accept="image/*, application/pdf, .pdf, .doc, .docx, .txt, .zip, .csv, .xlsx">
-                <button id="attachment-button" type="button" class="composer-icon-btn" aria-label="Attach file or photo" title="Attach file (up to 25 MB)">
+                <button id="attachment-button" type="button" class="composer-icon-btn" aria-label="Attach file or photo" title="Attach file (up to 5 MB)">
                     ${getIconHtml('paperclip', 18)}
                 </button>
                 <div class="emoji-picker-container" style="position: relative;">

@@ -223,7 +223,7 @@ test('sign-up keeps the chosen name and a lost name is repaired', async () => {
     });
 });
 
-test('files over 25 MB are rejected when picked', async () => {
+test('files over 5 MB are rejected when picked', async () => {
     const result = await page.evaluate(() => {
         const app = window.whisprApp;
         const input = document.querySelector('#media-file-input');
@@ -234,16 +234,16 @@ test('files over 25 MB are rejected when picked', async () => {
             input.dispatchEvent(new Event('change'));
             return app.inputArea.selectedFile?.size ?? null;
         };
-        const limit = 25 * 1024 * 1024;
+        const limit = 5 * 1024 * 1024;
         const atLimit = pick(limit);
         const overLimit = pick(limit + 1);
         return { atLimit, overLimit, cleared: input.files.length === 0, toast: document.querySelector('.toast-error')?.textContent.trim() };
     });
     assert.deepEqual(result, {
-        atLimit: 25 * 1024 * 1024,
+        atLimit: 5 * 1024 * 1024,
         overLimit: null,
         cleared: true,
-        toast: 'File is too large. The limit is 25 MB.'
+        toast: 'File is too large. The limit is 5 MB.'
     });
 });
 

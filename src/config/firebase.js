@@ -15,7 +15,7 @@ export const CONFIG = {
         measurementId: import.meta.env?.VITE_FIREBASE_MEASUREMENT_ID || "G-VSR1VWE445"
     },
     MAX_IMAGE_SIZE_BYTES: 10 * 1024 * 1024, // 10MB limit before compression
-    MAX_FILE_SIZE_BYTES: 25 * 1024 * 1024, // 25MB limit for PDFs & documents
+    MAX_FILE_SIZE_BYTES: 5 * 1024 * 1024,
     ALLOWED_IMAGE_TYPES: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
     COMPRESSION_MAX_WIDTH: 1200,
     COMPRESSION_QUALITY: 0.8
