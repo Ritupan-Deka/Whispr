@@ -95,7 +95,6 @@ export class AuthModal {
                                 ${this.mode === 'register' ? 'Already have an account? Sign in' : 'Need an account? Create one'}
                             </button>
                             ${this.mode === 'login' ? `
-                            <span aria-hidden="true">·</span>
                             <button type="button" class="auth-link-btn" id="auth-reset-btn">Forgot password?</button>` : ''}
                         </div>
                     </form>

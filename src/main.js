@@ -268,6 +268,7 @@ class WhisprApp {
         this.activeChatId = ChatService.getChatChannelId(this.currentUser.uid, contact.uid);
 
         this.chatHeader.setContact(contact);
+        this.messageStream.setContact(contact);
         this.inputArea.show();
         this.inputArea.setChat(this.activeChatId);
 
@@ -306,6 +307,7 @@ class WhisprApp {
         this.contactList.setActiveContact(null);
         this.inputArea.setChat(null);
         this.inputArea.hide();
+        this.messageStream.setContact(null);
         this.messageStream.setMessages([]);
         if (window.innerWidth < 768) {
             this.toggleMobileDrawer(true);

@@ -18,6 +18,16 @@ export class MessageStream {
         this.onToggleReaction = onToggleReaction;
         this.onImageClick = onImageClick;
         this.messages = [];
+        this.contactName = '';
+        this.stickToBottom = true;
+
+        const scroller = outputEl.parentElement;
+        scroller.addEventListener('scroll', () => {
+            this.stickToBottom = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 80;
+        }, { passive: true });
+        const resizeObserver = new ResizeObserver(() => this.keepAtBottom());
+        resizeObserver.observe(scroller);
+        resizeObserver.observe(outputEl);
 
         // Single delegated listener to close open reaction popovers & touch action bars
         document.addEventListener('click', (e) => {
@@ -39,13 +49,29 @@ export class MessageStream {
         this.currentUid = uid;
     }
 
+    keepAtBottom() {
+        const scroller = this.outputEl.parentElement;
+        if (this.stickToBottom) scroller.scrollTop = scroller.scrollHeight;
+    }
+
+    setContact(contact) {
+        this.contactName = contact?.name || '';
+        this.stickToBottom = true;
+        this.messages = [];
+        this.outputEl.innerHTML = '';
+    }
+
     setMessages(messagesList) {
+        const latest = messagesList.at(-1);
+        if (latest && latest.senderUid === this.currentUid && latest.id !== this.messages.at(-1)?.id) this.stickToBottom = true;
         this.messages = messagesList;
         this.render();
     }
 
     render() {
         if (!this.outputEl) return;
+        const scroller = this.outputEl.parentElement;
+        const previousTop = scroller.scrollTop;
         this.outputEl.innerHTML = '';
 
         if (this.messages.length === 0) {
@@ -188,7 +214,8 @@ export class MessageStream {
             this.outputEl.appendChild(msgCard);
         });
 
-        this.scrollToBottom();
+        scroller.scrollTop = previousTop;
+        this.keepAtBottom();
     }
 
     bindMessageEvents(cardEl, msg) {
@@ -259,56 +286,14 @@ export class MessageStream {
     }
 
     renderEmptyState() {
+        const heading = this.contactName ? `Say hello to ${sanitizeText(this.contactName)}` : 'Your messages';
+        const text = this.contactName ? 'There are no messages here yet. Write the first one below.' : 'Pick someone from the list to start chatting.';
         this.outputEl.innerHTML = `
-            <div class="welcome-placeholder" aria-label="No messages yet">
-                <div class="welcome-content">
-                    <div class="welcome-left">
-                        <div class="welcome-logo-wrap">
-                            ${getIconHtml('message-square', 34)}
-                        </div>
-                        <h2>Start a conversation</h2>
-                        <p>Select a contact and say hello. Messages are synced in real-time across all your devices.</p>
-                    </div>
-                    <div class="welcome-right">
-                        <div class="welcome-feature">
-                            <div class="welcome-feature-icon">${getIconHtml('zap', 16)}</div>
-                            <div class="welcome-feature-text">
-                                <strong>Real-time sync</strong>
-                                <span>Messages delivered instantly via WebSockets</span>
-                            </div>
-                        </div>
-                        <div class="welcome-feature">
-                            <div class="welcome-feature-icon">${getIconHtml('image', 16)}</div>
-                            <div class="welcome-feature-text">
-                                <strong>Media sharing</strong>
-                                <span>Photos and documents up to 5 MB</span>
-                            </div>
-                        </div>
-                        <div class="welcome-feature">
-                            <div class="welcome-feature-icon">${getIconHtml('shield', 16)}</div>
-                            <div class="welcome-feature-text">
-                                <strong>Secure by default</strong>
-                                <span>Authenticated sessions with Firebase</span>
-                            </div>
-                        </div>
-                        <div class="welcome-feature">
-                            <div class="welcome-feature-icon">${getIconHtml('smile', 16)}</div>
-                            <div class="welcome-feature-text">
-                                <strong>Reactions & replies</strong>
-                                <span>Express yourself with emoji reactions</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+            <div class="empty-state">
+                <div class="empty-state-icon">${getIconHtml('message-square', 28)}</div>
+                <h2>${heading}</h2>
+                <p>${text}</p>
             </div>
         `;
-    }
-
-    scrollToBottom() {
-        if (!this.outputEl) return;
-        const parent = this.outputEl.parentElement;
-        if (parent) {
-            parent.scrollTop = parent.scrollHeight;
-        }
     }
 }

@@ -247,6 +247,33 @@ test('files over 5 MB are rejected when picked', async () => {
     });
 });
 
+test('new messages do not pull the reader away from older ones', async () => {
+    const result = await page.evaluate(async () => {
+        const app = window.whisprApp;
+        const settle = () => new Promise((resolve) => setTimeout(resolve, 100));
+        const scroller = document.querySelector('#chat-window');
+        const atBottom = () => scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 2;
+        document.querySelector('#app-container').style.display = 'flex';
+        app.messageStream.setCurrentUid('me');
+        app.selectContact({ uid: 'alice', name: 'Alice' });
+        const messages = Array.from({ length: 60 }, (_, i) => ({ id: `m${i}`, senderUid: 'alice', message: `line ${i}`, timestamp: i + 1 }));
+        app.messageStream.setMessages(messages);
+        await settle();
+        const opened = atBottom();
+        scroller.scrollTop = 100;
+        await settle();
+        messages.push({ id: 'new', senderUid: 'alice', message: 'new', timestamp: 100 });
+        app.messageStream.setMessages([...messages]);
+        await settle();
+        const reading = scroller.scrollTop;
+        messages.push({ id: 'mine', senderUid: 'me', message: 'mine', timestamp: 101 });
+        app.messageStream.setMessages([...messages]);
+        await settle();
+        return { opened, reading, sent: atBottom() };
+    });
+    assert.deepEqual(result, { opened: true, reading: 100, sent: true });
+});
+
 test('database rules reject forged senders', () => {
     const { rules } = JSON.parse(readFileSync(new URL('../database.rules.json', import.meta.url)));
     const rule = rules.chats.$chatId.messages.$messageId['.write'].replaceAll('.contains(', '.includes(');

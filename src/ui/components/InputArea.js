@@ -100,7 +100,7 @@ export class InputArea {
                 <button id="attachment-button" type="button" class="composer-icon-btn" aria-label="Attach file or photo" title="Attach file (up to 5 MB)">
                     ${getIconHtml('paperclip', 18)}
                 </button>
-                <div class="emoji-picker-container" style="position: relative;">
+                <div class="emoji-picker-container">
                     <button id="emoji-picker-btn" type="button" class="composer-icon-btn" aria-label="Insert emoji" title="Emoji">
                         ${getIconHtml('smile', 18)}
                     </button>
